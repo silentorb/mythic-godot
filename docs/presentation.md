@@ -22,7 +22,7 @@ Splitscreen
 
 Per local player, after the step: the pane HUD's `show_view(view, sim)`; the player's own body's view model shows the equipped accessory (nothing for a corpse) on the player's layer, and when the player's body changes (respawn, debug swap) the previous body's view model is cleared; the pane camera follows the body's `Head/Camera3D`.
 
-Event helpers: `present_death` (body becomes a corpse), `present_activation` (the acting local player's view model swings or recoils), `present_damage` (that player's HUD flashes `amount / health_max`).
+Event helpers: `present_death` (body becomes a corpse), `present_activation` (the acting local player's view model swings or recoils), `present_damage` (that player's HUD flashes `amount / health_max`; it runs per `DAMAGED` event, and a blow of several [damage types](../../mythic-rs/docs/features/damage-types.md#hosts-c-abi) yields one event per type, the type in `detail`).
 
 ## HUD (`MythicHud`)
 

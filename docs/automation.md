@@ -35,7 +35,7 @@ Table entries: `load_scene`, `wait_frames` (handled in Rust across polls), `clas
 | `split_panes {}` | `{panes: [{x, y, width, height}]}` in screen pixels |
 | `body_view {node}` | `{found, character_id, alive, corpse, health, health_max}` |
 | `player_view {player = 0}` | A local player's HUD view (`character_id`, `alive`, `health`, `health_max`, `stamina`, `respawn_in`, `selected_slot`, `equipped`) |
-| `debug_damage_player {amount, player = 0}` | Sourceless damage to that player's character next step |
+| `debug_damage_player {amount, player = 0}` | Sourceless, untyped damage (no resistance applies) to that player's character next step |
 | `node_property {node, property}` | `{found, value}` |
 | `find_nodes {pattern}` | `{paths}` under the current scene whose names match the glob |
 | `batch {requests: [...]}` | `{replies: [...]}`, all in the same frame |
