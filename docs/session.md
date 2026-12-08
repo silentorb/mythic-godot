@@ -6,7 +6,7 @@
 
 | Type | Holds |
 |---|---|
-| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`). |
+| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `skills`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`). |
 | `Session` | Owned `sim`, `scene_root`, `players` (`LocalPlayer`, join order), `player_spawns`, `standby_ai_controller_id`, `bodies` (`BodyLink { body_id, node }`), `pending_queries`, step scratch. |
 | `LocalPlayer` | `ids` (player, controller, character), `input` ([input](input.md)), last step's `view` (`MythicPlayerView`), `view_model_body_id`. |
 
