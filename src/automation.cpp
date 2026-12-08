@@ -194,7 +194,7 @@ int32_t cb_sim_tick(void *userdata, int64_t *out_tick) {
 // - players {}: {players: [{index, player_id, character_id, body_id, body_name, joypad_device}]}
 //   of the local players in join order
 // - split_panes {}: {panes: [{x, y, width, height}]}, splitscreen pane rects in screen pixels
-// - body_view {node}: {found, character_id, alive, corpse, health, health_max} of a body node
+// - body_view {node}: {found, character_id, alive, corpse, health, health_max, hidden} of a body node
 // - player_view {player = 0}: a local player's HUD view
 // - debug_damage_player {amount, player = 0}: sourceless damage to a local player's character
 //   next step
@@ -233,6 +233,7 @@ Dictionary player_view_reply(const Session &session, int64_t player) {
 	reply["stamina"] = view.stamina;
 	reply["respawn_in"] = view.respawn_in;
 	reply["wielded"] = accessory_id(session, view.wielded_definition);
+	reply["hidden"] = view.hidden != 0;
 	Array actions;
 	for (uint32_t i = 0; i < view.category_count && i < MYTHIC_MAX_ACTION_CATEGORIES; i++) {
 		Dictionary action;
@@ -402,6 +403,7 @@ Dictionary run_op(AutomationContext *host, const Dictionary &request) {
 			reply["corpse"] = view.corpse != 0;
 			reply["health"] = view.health;
 			reply["health_max"] = view.health_max;
+			reply["hidden"] = view.hidden != 0;
 		}
 		return reply;
 	}
