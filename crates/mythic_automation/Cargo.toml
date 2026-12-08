@@ -1,0 +1,12 @@
+[package]
+name = "mythic_automation"
+version.workspace = true
+edition.workspace = true
+description = "In-process Godot playbook automation host (tonic); games supply the playbooks"
+license.workspace = true
+
+[dependencies]
+mythic_automation_proto = { workspace = true }
+tokio = { workspace = true }
+tonic = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.h text eol=lf
+*.cpp text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.proto text eol=lf
+*.cmake text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.json text eol=lf
