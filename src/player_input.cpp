@@ -5,6 +5,7 @@
 #include <godot_cpp/classes/input_event_joypad_motion.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/input_event_mouse.hpp>
+#include <godot_cpp/classes/input_map.hpp>
 
 using namespace godot;
 
@@ -25,7 +26,7 @@ constexpr const char *kAxisActionNames[kAxisActionCount] = {
 
 /// Latch a press edge of `action` from `event`; returns true on a new press. Releases always
 /// count; presses only when `allow_press`.
-bool press_edge(const Ref<InputEvent> &event, const char *action, bool &held, bool allow_press = true) {
+bool press_edge(const Ref<InputEvent> &event, const StringName &action, bool &held, bool allow_press = true) {
 	if (!event->is_action(action)) {
 		return false;
 	}
@@ -41,6 +42,14 @@ bool press_edge(const Ref<InputEvent> &event, const char *action, bool &held, bo
 		held = false;
 	}
 	return false;
+}
+
+/// `press_edge` for category bit `bit` of a held mask.
+bool press_edge_bit(const Ref<InputEvent> &event, const StringName &action, uint32_t &held, uint32_t bit, bool allow_press) {
+	bool is_held = (held & bit) != 0;
+	const bool edge = press_edge(event, action, is_held, allow_press);
+	held = is_held ? (held | bit) : (held & ~bit);
+	return edge;
 }
 
 /// (x right, y back) from a source's four strengths, at most unit length.
@@ -59,22 +68,36 @@ void take_latch(InputLatch &latch, MythicPlayerInput &result) {
 	}
 	// A use is sent while held, so the sim reactivates the moment the cooldown ends; the
 	// latched press also counts, so a click shorter than a physics step is not lost.
-	if (latch.use_primary || latch.held_primary) {
-		result.buttons |= MYTHIC_BUTTON_USE_PRIMARY;
-	}
-	if (latch.use_secondary || latch.held_secondary) {
-		result.buttons |= MYTHIC_BUTTON_USE_SECONDARY;
-	}
-	if (latch.select_slot != 0) {
-		result.select_slot = latch.select_slot;
-	}
+	result.use_primary_categories |= latch.use_primary | latch.held_primary;
+	result.use_secondary_categories |= latch.use_secondary | latch.held_secondary;
 	latch.jump = false;
-	latch.use_primary = false;
-	latch.use_secondary = false;
-	latch.select_slot = 0;
+	latch.use_primary = 0;
+	latch.use_secondary = 0;
 }
 
 } // namespace
+
+bool build_action_bindings(const MythicSim *sim, ActionBindings &out, String &error) {
+	out = ActionBindings{};
+	InputMap *map = InputMap::get_singleton();
+	const uint32_t count = mythic_sim_action_category_count(sim);
+	for (uint32_t i = 0; i < count && i < MYTHIC_MAX_ACTION_CATEGORIES; i++) {
+		const char *id = mythic_sim_action_category_id(sim, i);
+		const String name = String::utf8(id != nullptr ? id : "");
+		const StringName primary = StringName("use_" + name);
+		if (map == nullptr || !map->has_action(primary)) {
+			error = "no input action '" + String(primary) + "' for action category '" + name + "'";
+			return false;
+		}
+		out.primary[i] = primary;
+		const StringName secondary = StringName("use_" + name + "_secondary");
+		if (map->has_action(secondary)) {
+			out.secondary[i] = secondary;
+		}
+		out.count = i + 1;
+	}
+	return true;
+}
 
 EventRoute route_input_event(const Ref<InputEvent> &event, const std::vector<int32_t> &player_devices) {
 	EventRoute route;
@@ -107,7 +130,7 @@ EventRoute route_input_event(const Ref<InputEvent> &event, const std::vector<int
 	return route;
 }
 
-void feed_input_event(const Ref<InputEvent> &event, bool allow_use, InputSource &source) {
+void feed_input_event(const Ref<InputEvent> &event, bool allow_use, const ActionBindings &bindings, InputSource &source) {
 	if (event.is_null()) {
 		return;
 	}
@@ -120,15 +143,14 @@ void feed_input_event(const Ref<InputEvent> &event, bool allow_use, InputSource 
 	if (press_edge(event, kActionJump, latch.held_jump)) {
 		latch.jump = true;
 	}
-	if (press_edge(event, kActionUsePrimary, latch.held_primary, allow_use)) {
-		latch.use_primary = true;
-	}
-	if (press_edge(event, kActionUseSecondary, latch.held_secondary, allow_use)) {
-		latch.use_secondary = true;
-	}
-	for (uint32_t i = 0; i < MYTHIC_SLOT_COUNT; i++) {
-		if (press_edge(event, kActionSlots[i], latch.held_slots[i])) {
-			latch.select_slot = i + 1;
+	for (uint32_t i = 0; i < bindings.count; i++) {
+		const uint32_t bit = 1u << i;
+		if (press_edge_bit(event, bindings.primary[i], latch.held_primary, bit, allow_use)) {
+			latch.use_primary |= bit;
+		}
+		if (!bindings.secondary[i].is_empty() &&
+				press_edge_bit(event, bindings.secondary[i], latch.held_secondary, bit, allow_use)) {
+			latch.use_secondary |= bit;
 		}
 	}
 }
@@ -143,7 +165,6 @@ MythicPlayerInput sample_player_input(uint32_t player_id, LocalPlayerInput &inpu
 	const Vector2 move = pad.length_squared() > keys.length_squared() ? pad : keys;
 	result.move_x = move.x;
 	result.move_y = -move.y;
-	// Keyboard first, so a pad's slot press in the same step wins (the last press wins).
 	take_latch(input.keyboard_mouse.latch, result);
 	take_latch(input.pad.latch, result);
 	return result;

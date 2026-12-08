@@ -232,8 +232,17 @@ Dictionary player_view_reply(const Session &session, int64_t player) {
 	reply["health_max"] = view.health_max;
 	reply["stamina"] = view.stamina;
 	reply["respawn_in"] = view.respawn_in;
-	reply["selected_slot"] = view.selected_slot;
-	reply["equipped"] = accessory_id(session, view.equipped_definition);
+	reply["wielded"] = accessory_id(session, view.wielded_definition);
+	Array actions;
+	for (uint32_t i = 0; i < view.category_count && i < MYTHIC_MAX_ACTION_CATEGORIES; i++) {
+		Dictionary action;
+		const char *category = mythic_sim_action_category_id(session.sim, i);
+		action["category"] = String::utf8(category != nullptr ? category : "");
+		action["accessory"] = accessory_id(session, view.categories[i].definition);
+		action["cooldown"] = view.categories[i].cooldown;
+		actions.push_back(action);
+	}
+	reply["actions"] = actions;
 	return reply;
 }
 

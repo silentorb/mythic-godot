@@ -76,6 +76,9 @@ struct Session {
 	/// Every `player_spawn` marker's pose at session start, in tree order: player *n* starts
 	/// (and respawns) at the *n*-th.
 	std::vector<MythicPose> player_spawns;
+	/// Input actions for the game's action categories (`use_<id>`), built at session start;
+	/// the game passes them to `feed_input_event`.
+	ActionBindings actions;
 	/// AI controller with no body, used to take over a player's body (debug swap).
 	uint32_t standby_ai_controller_id = 0;
 	std::vector<BodyLink> bodies;

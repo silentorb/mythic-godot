@@ -181,6 +181,13 @@ bool start_session(Node *scene_root, const SessionConfig &config, Session &out) 
 		return false;
 	};
 
+	// Every action category needs its input action, or a player could never use it.
+	String binding_error;
+	if (!build_action_bindings(session.sim, session.actions, binding_error)) {
+		UtilityFunctions::push_error("mythic session: ", binding_error, "; add it to the input map.");
+		return fail();
+	}
+
 	// Level navigation first, from static geometry only (bodies do not exist yet).
 	build_level_navigation(session.sim, scene_root);
 

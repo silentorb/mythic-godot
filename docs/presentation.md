@@ -20,7 +20,7 @@ Splitscreen
 
 ## Per-player presentation (`update_player_presentation`)
 
-Per local player, after the step: the pane HUD's `show_view(view, sim)`; the player's own body's view model shows the equipped accessory (nothing for a corpse) on the player's layer, and when the player's body changes (respawn, debug swap) the previous body's view model is cleared; the pane camera follows the body's `Head/Camera3D`.
+Per local player, after the step: the pane HUD's `show_view(view, sim)`; the player's own body's view model shows the wielded accessory, i.e. the last used action category's (nothing for a corpse), on the player's layer, and when the player's body changes (respawn, debug swap) the previous body's view model is cleared; the pane camera follows the body's `Head/Camera3D`.
 
 Event helpers: `present_death` (body becomes a corpse), `present_activation` (the acting local player's view model swings or recoils), `present_damage` (that player's HUD flashes `amount / health_max`; it runs per `DAMAGED` event, and a blow of several [damage types](../../mythic-rs/docs/features/damage-types.md#hosts-c-abi) yields one event per type, the type in `detail`).
 
@@ -32,9 +32,9 @@ A `CanvasLayer`, the root of the game's HUD scene, instanced as `Hud` in each pa
 |------|------|-------|
 | `Bars/Health` | ProgressBar | `value = health`, `max_value = health_max` |
 | `Bars/Stamina` | ProgressBar | stamina / max |
-| `Slots/Slot1..4` | PanelContainer | `modulate` highlights the selected slot |
-| `Slots/SlotN/VBox/Name` | Label | Accessory id prettified (`missile_wand` → "Missile Wand"), "—" when empty |
-| `Slots/SlotN/VBox/Cooldown` | ProgressBar (0..1) | Cooldown fraction |
+| `Actions/Action1..8` | PanelContainer | One cell per [action category](../../mythic-rs/docs/features/action-categories.md), in data order. Cells past the game's categories are hidden. |
+| `Actions/ActionN/VBox/Name` | Label | The category's active accessory id prettified (`missile_wand` → "Missile Wand"), "—" when none is held |
+| `Actions/ActionN/VBox/Cooldown` | ProgressBar (0..1) | Cooldown fraction |
 | `DamageFlash` | ColorRect | Alpha `0.25 + fraction` (≤ 0.6) on damage, fading 1.5/s |
 | `DeathMessage` | Label | Visible while dead: "You died — respawning in ⌈respawn_in⌉" |
 

@@ -19,8 +19,6 @@ constexpr const char *kDeathPath = "DeathMessage";
 constexpr float kFlashMin = 0.25f;
 constexpr float kFlashMax = 0.6f;
 constexpr float kFlashFadePerSecond = 1.5f;
-const Color kSlotSelected(1.0f, 0.9f, 0.4f, 1.0f);
-const Color kSlotIdle(1.0f, 1.0f, 1.0f, 0.55f);
 
 /// "missile_wand" -> "Missile Wand".
 String display_name(const String &id) {
@@ -59,17 +57,18 @@ void MythicHud::show_view(const MythicPlayerView &view, const MythicSim *sim) {
 		bar->set_max(view.stamina_max);
 		bar->set_value(view.stamina);
 	}
-	for (int i = 0; i < MYTHIC_SLOT_COUNT; i++) {
-		const String slot = String("Slots/Slot") + String::num_int64(i + 1);
-		const MythicSlotView &state = view.slots[i];
-		if (auto *panel = Object::cast_to<Control>(get_node_or_null(NodePath(slot)))) {
-			panel->set_modulate(i == view.selected_slot ? kSlotSelected : kSlotIdle);
+	// One cell per action category, in data order; cells past the game's categories are hidden.
+	for (int i = 0; i < MYTHIC_MAX_ACTION_CATEGORIES; i++) {
+		const String cell = String("Actions/Action") + String::num_int64(i + 1);
+		const MythicCategoryView &state = view.categories[i];
+		if (auto *panel = Object::cast_to<Control>(get_node_or_null(NodePath(cell)))) {
+			panel->set_visible(static_cast<uint32_t>(i) < view.category_count);
 		}
-		if (auto *name = Object::cast_to<Label>(get_node_or_null(NodePath(slot + String("/VBox/Name"))))) {
+		if (auto *name = Object::cast_to<Label>(get_node_or_null(NodePath(cell + String("/VBox/Name"))))) {
 			const char *id = mythic_sim_accessory_definition_id(sim, state.definition);
 			name->set_text(id != nullptr ? display_name(String(id)) : String("—"));
 		}
-		if (auto *cooldown = Object::cast_to<ProgressBar>(get_node_or_null(NodePath(slot + String("/VBox/Cooldown"))))) {
+		if (auto *cooldown = Object::cast_to<ProgressBar>(get_node_or_null(NodePath(cell + String("/VBox/Cooldown"))))) {
 			cooldown->set_value(state.cooldown);
 		}
 	}

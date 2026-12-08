@@ -6,7 +6,7 @@
 
 | Type | Holds |
 |---|---|
-| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `skills`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`). |
+| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `skills`, `action_categories`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`). |
 | `Session` | Owned `sim`, `scene_root`, `players` (`LocalPlayer`, join order), `player_spawns`, `standby_ai_controller_id`, `bodies` (`BodyLink { body_id, node }`), `pending_queries`, step scratch. |
 | `LocalPlayer` | `ids` (player, controller, character), `input` ([input](input.md)), last step's `view` (`MythicPlayerView`), `view_model_body_id`. |
 
@@ -16,6 +16,7 @@ The game owns a `Session` by value and passes it to the functions below. `end_se
 
 1. `create_sim`: create the sim and load `definition_files` (all-or-nothing; a load failure starts no session).
 2. Collect `player_spawn` markers (group, Node3D descendants of the scene root, tree order). None is an explicit failure.
+   Then bind the [action categories](input.md#action-categories) into `Session.actions`. A category without its `use_<id>` input action is an explicit failure.
 3. `build_level_navigation` from the scene's static colliders ([navigation](navigation.md)). Failure is logged; the session runs and AI idles.
 4. Player 1 via `add_local_player` (below), with no pad.
 5. A **standby AI controller** with no body (for the debug swap, `toggle_ai_control`).

@@ -151,7 +151,7 @@ void update_player_presentation(Session &session, MythicSplitscreen *splitscreen
 		}
 		if (MythicViewModel *view_model = body->get_view_model()) {
 			view_model->set_render_layers(MythicSplitscreen::view_model_layer_bit(static_cast<int>(i)));
-			view_model->show_accessory(body->is_corpse() ? String() : accessory_id(session, player.view.equipped_definition));
+			view_model->show_accessory(body->is_corpse() ? String() : accessory_id(session, player.view.wielded_definition));
 		}
 		if (splitscreen != nullptr) {
 			splitscreen->set_follow(index, body->get_camera());
