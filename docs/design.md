@@ -28,6 +28,7 @@ for (const MythicEvent &event : mythic::session_events(session)) {
 	}
 }
 mythic::sync_missiles(session, missile_scene, missile_nodes);
+mythic::sync_obstacles(session, obstacle_scenes, obstacle_nodes);
 mythic::update_player_presentation(session, splitscreen);
 ```
 

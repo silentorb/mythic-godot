@@ -24,6 +24,7 @@ add_library(mythic_godot STATIC
 	src/character_body.cpp
 	src/hud.cpp
 	src/navigation.cpp
+	src/obstacles.cpp
 	src/physics_services.cpp
 	src/player_input.cpp
 	src/presentation.cpp

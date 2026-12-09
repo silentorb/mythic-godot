@@ -50,6 +50,8 @@ Controls should use `mouse_filter = IGNORE` so clicks reach the game's `_unhandl
 ## Missiles and effects
 
 - `sync_missiles(session, missile_scene, nodes)`: diff `mythic_sim_missiles` by id; instance the scene as `Missile<id>` under the scene root, set positions, free the vanished. `free_missiles` at session end.
+- Obstacles are solid as well as seen, so `sync_obstacles` lives with the [physics services](physics-services.md#obstacles); its per-accessory scenes are their looks.
+- Summoned characters use the game's body scene through `BODY_SPAWNED` like any other body; there is no per-definition body scene yet.
 - `spawn_oriented_effect(root, scene, pose, name)`: instance a one-shot effect at the pose's point with its −Z along the pose's look (yaw/pitch, e.g. a `WOUNDED` event's blow direction). The scene root must emit `finished` (it is connected to `queue_free`); without it the effect is freed at once, with a warning. The caller names it (e.g. a counter, so freed names are never reused).
 
 A null scene shows nothing; presentation never stops a session.

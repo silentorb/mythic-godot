@@ -53,7 +53,9 @@ Then `session_events(session)` iterates the step's `MythicEvent`s (valid until t
 
 ## A game's frame
 
-The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → a `switch` over events (died → `present_death`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `update_player_presentation`. See [design](design.md).
+The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → a `switch` over events (died → `present_death`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `sync_obstacles` ([physics services](physics-services.md#obstacles)) → `update_player_presentation`. See [design](design.md).
+
+Summoned characters ([summons](../../mythic-rs/docs/features/summons.md)) arrive as `BODY_SPAWNED` and leave as `BODY_REMOVED`, like a respawn and a corpse, so the same two cases present them.
 
 A session ends with its world scene: when `scene_root_alive` turns false (scene change or freed root), the game should `end_session` so the next scene starts a fresh sim at tick 0.
 

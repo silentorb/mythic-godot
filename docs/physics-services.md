@@ -34,3 +34,13 @@ The game's `project.godot` names them (`layer_names/3d_physics`); mythic-godot u
 | 3 `corpses` | 4 | Corpses (`MythicCharacterBody::become_corpse`: layer 3, mask 1, so they rest on the world and block nothing) |
 
 Queries never include the corpse layer; the sim also ignores hits on corpses.
+
+## Obstacles
+
+The sim's timed obstacles ([summons](../../mythic-rs/docs/features/summons.md), such as an ice wall) have no collider of their own: the host stands them. `sync_obstacles(session, scenes, nodes)` (`include/mythic_godot/obstacles.h`) diffs `mythic_sim_obstacles` by id each frame:
+
+- For each new obstacle, a `StaticBody3D` named `Obstacle<id>` under the scene root, on layer 1 `world` (mask 0), with a `BoxShape3D` child of the obstacle's width × height × depth. Its base sits on the obstacle's position and it faces the obstacle's yaw (width along local X, depth along local Z).
+- If the game's `ObstacleScenes` maps the placing accessory's id (`mythic_sim_accessory_definition_id(accessory_index)`) to a scene, an instance of it is added under the body as `Looks`; the box stays the collider. Without one, the obstacle is invisible but solid.
+- Obstacles no longer listed are freed; `free_obstacles` frees them all at session end.
+
+Being on the world layer, an obstacle blocks bodies' `move_and_slide`, and rays (attacks, missiles, aimed placements) hit it as `MYTHIC_HIT_WORLD`. It isn't part of the navmesh, which is built once from the level's static colliders ([navigation](navigation.md)): AI paths ignore it until navmesh obstacles exist (porting gap C12).
