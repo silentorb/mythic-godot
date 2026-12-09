@@ -27,7 +27,12 @@ void MythicCharacterBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_hidden", "hidden"), &MythicCharacterBody::set_hidden);
 	ClassDB::bind_method(D_METHOD("is_hidden"), &MythicCharacterBody::is_hidden);
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "hidden"), "set_hidden", "is_hidden");
+	ClassDB::bind_method(D_METHOD("set_landing_speed", "speed"), &MythicCharacterBody::set_landing_speed);
+	ClassDB::bind_method(D_METHOD("get_landing_speed"), &MythicCharacterBody::get_landing_speed);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "landing_speed"), "set_landing_speed", "get_landing_speed");
+	ClassDB::bind_method(D_METHOD("take_landing_speed"), &MythicCharacterBody::take_landing_speed);
 	ADD_SIGNAL(MethodInfo("became_corpse"));
+	ADD_SIGNAL(MethodInfo("landed", PropertyInfo(Variant::FLOAT, "speed")));
 	ADD_SIGNAL(MethodInfo("hidden_changed", PropertyInfo(Variant::BOOL, "hidden")));
 }
 
@@ -85,6 +90,20 @@ bool MythicCharacterBody::is_hidden() const {
 	return hidden;
 }
 
+void MythicCharacterBody::set_landing_speed(float p_speed) {
+	landing_speed = p_speed;
+}
+
+float MythicCharacterBody::get_landing_speed() const {
+	return landing_speed;
+}
+
+float MythicCharacterBody::take_landing_speed() {
+	const float speed = pending_landing_speed;
+	pending_landing_speed = 0.0f;
+	return speed;
+}
+
 MythicBodyReport MythicCharacterBody::make_report() const {
 	MythicBodyReport report{};
 	report.body_id = body_id;
@@ -113,6 +132,14 @@ void MythicCharacterBody::apply_look(float yaw_delta, float pitch_delta) {
 
 void MythicCharacterBody::apply_command(const MythicBodyCommand &command) {
 	apply_look(command.look_yaw_delta, command.look_pitch_delta);
-	set_velocity(mythic::sim_to_godot(command.vel_x, command.vel_y, command.vel_z));
+	const Vector3 velocity = mythic::sim_to_godot(command.vel_x, command.vel_y, command.vel_z);
+	const bool was_on_floor = is_on_floor();
+	set_velocity(velocity);
 	move_and_slide();
+	// A landing: from the air onto the floor, falling faster than `landing_speed` just before.
+	const float falling = -velocity.y;
+	if (!was_on_floor && is_on_floor() && falling > landing_speed) {
+		pending_landing_speed = falling;
+		emit_signal("landed", falling);
+	}
 }

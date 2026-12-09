@@ -16,13 +16,17 @@ namespace godot {
 /// Expected children: `Head` (Node3D, carries pitch) with `Head/Camera3D`, the optional
 /// `Head/Camera3D/ViewModel` (MythicViewModel), and the optional `MeshInstance3D` (a visible
 /// capsule, tipped over on death). Other depictions react to the `became_corpse` and
-/// `hidden_changed` signals.
+/// `hidden_changed` signals; `landed(speed)` reports hard landings (sounds, dust).
 class MythicCharacterBody : public CharacterBody3D {
 	GDCLASS(MythicCharacterBody, CharacterBody3D);
 
 	uint32_t body_id = 0;
 	bool corpse = false;
 	bool hidden = false;
+	/// Downward speed (m/s) above which reaching the floor counts as a landing.
+	float landing_speed = 4.0f;
+	/// Downward speed of the last landing not yet taken (0 = none).
+	float pending_landing_speed = 0.0f;
 
 protected:
 	static void _bind_methods();
@@ -47,11 +51,19 @@ public:
 	void set_hidden(bool p_hidden);
 	bool is_hidden() const;
 
+	void set_landing_speed(float p_speed);
+	float get_landing_speed() const;
+	/// Downward speed (m/s) of the last landing since the previous call, then forgotten; 0 when
+	/// the body has not landed. A landing is reaching the floor from the air while falling
+	/// faster than `landing_speed` (also signalled as `landed(speed)`).
+	float take_landing_speed();
+
 	/// Physical state after the last move_and_slide, in sim coordinates.
 	MythicBodyReport make_report() const;
 	/// Yaw rotates the body, pitch rotates `Head` (clamped). Radians; yaw CCW, pitch up.
 	void apply_look(float yaw_delta, float pitch_delta);
-	/// Apply look and velocity from the sim, then move_and_slide (collision stays in Godot).
+	/// Apply look and velocity from the sim, then move_and_slide (collision stays in Godot);
+	/// records a landing (see `take_landing_speed`).
 	void apply_command(const MythicBodyCommand &command);
 };
 

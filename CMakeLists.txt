@@ -23,6 +23,7 @@ add_library(mythic_godot STATIC
 	src/accessory_scenes.cpp
 	src/automation.cpp
 	src/character_body.cpp
+	src/death_camera.cpp
 	src/hud.cpp
 	src/navigation.cpp
 	src/obstacles.cpp
@@ -31,6 +32,7 @@ add_library(mythic_godot STATIC
 	src/presentation.cpp
 	src/register_types.cpp
 	src/session.cpp
+	src/sounds.cpp
 	src/splitscreen.cpp
 	src/transient_effect.cpp
 	src/view_model.cpp

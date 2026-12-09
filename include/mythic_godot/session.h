@@ -152,8 +152,12 @@ godot::MythicCharacterBody *local_body_node(const Session &session, size_t index
 int64_t local_player_of_character(const Session &session, uint32_t character_id);
 uint64_t session_tick(const Session &session);
 
+/// Local player `index` has a character and its last view says it is dead.
+bool local_player_dead(const Session &session, size_t index);
+
 /// Mouse look for local player `index` (radians; yaw CCW, pitch up), applied on the client to
-/// its body and reported to the sim with the next step.
+/// its body and reported to the sim with the next step. Ignored while the player is dead (its
+/// death camera, if the game runs one, owns the view).
 void apply_look(const Session &session, size_t index, float yaw_delta, float pitch_delta);
 /// Right-stick look of every local player for this frame.
 void apply_stick_look(const Session &session, float speed_radians_per_second, double dt);

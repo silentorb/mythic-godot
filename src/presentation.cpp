@@ -259,8 +259,11 @@ MythicSplitscreen *spawn_splitscreen(
 	}
 	if (root_viewport != nullptr) {
 		root_3d.was_disabled = root_viewport->is_3d_disabled();
+		root_3d.was_audio_listener = root_viewport->is_audio_listener_3d();
 		root_3d.active = true;
 		root_viewport->set_disable_3d(true);
+		// The bodies' own cameras live in the root viewport: it must not listen through them.
+		root_viewport->set_as_audio_listener_3d(false);
 	}
 	return splitscreen;
 }
@@ -273,6 +276,7 @@ void free_splitscreen(ObjectID &splitscreen, Viewport *root_viewport, Root3dOver
 	if (root_3d.active) {
 		if (root_viewport != nullptr) {
 			root_viewport->set_disable_3d(root_3d.was_disabled);
+			root_viewport->set_as_audio_listener_3d(root_3d.was_audio_listener);
 		}
 		root_3d.active = false;
 	}

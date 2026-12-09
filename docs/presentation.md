@@ -1,4 +1,4 @@
-# Presentation: splitscreen, HUD, view model, missiles, effects
+# Presentation: splitscreen, HUD, view model, missiles, effects, sounds
 
 `include/mythic_godot/presentation.h`, `splitscreen.h`, `hud.h`, `view_model.h`. Nodes show sim views and events; they hold no game state. Data: `mythic_sim_player_view` and step events ([combat](../../mythic-rs/docs/features/combat.md#views-and-events-host)).
 
@@ -15,7 +15,7 @@ Splitscreen
 ```
 
 - `split_rect(index, count)` (normalized): 1 = full; 2 = left/right halves; 3 = two top quadrants + full-width bottom half; 4 = quadrants. Re-applied when the window size changes. `add_pane()` re-splits.
-- While it exists the root viewport's 3D is off (`Root3dOverride`, restored by `free_splitscreen`): only panes render the world.
+- While it exists the root viewport's 3D is off (`Root3dOverride`, restored by `free_splitscreen`): only panes render the world. Its 3D audio listener is off too (the bodies' own cameras live in the root viewport, and would each hear the world); every pane's `SubViewport` has `audio_listener_enable_3d`, so it hears at its camera.
 - **View-model layers:** player *i*'s view model draws on render layer `11 + i` (11–14, `view_model_layer_bit`); pane *i*'s camera culls the other three.
 - **Self layers:** player *i*'s own body draws on render layer `15 + i` (15–18, `self_layer_bit`), which pane *i*'s camera (and the body's own camera) culls, so a first-person player never sees its own body while the others do.
 
@@ -27,9 +27,19 @@ Per local player, after the step: the pane HUD's `show_view(view, sim)`; the pla
 
 - Each body's scene is chosen by its character definition: `<SessionConfig::body_scene_directory>/<definition>.tscn` (default `res://scenes/bodies`), else `body_scene` ([session](session.md)). Summoned characters arrive through `BODY_SPAWNED`, whose `detail` names their definition.
 - `sync_body_states(session)`: each frame, every body node's `hidden` from `mythic_sim_body_view` (a held [`hidden` status](../../mythic-rs/docs/features/statuses.md)).
-- `MythicCharacterBody` signals `became_corpse` and `hidden_changed(hidden)`, so a game's depiction (a sprite, a model) reacts without Mythic knowing it. The default capsule tips over on death.
+- `MythicCharacterBody` signals `became_corpse`, `hidden_changed(hidden)` and `landed(speed)` (reaching the floor from the air falling faster than its `landing_speed`, default 4 m/s), so a game's depiction (a sprite, a model) reacts without Mythic knowing it. The default capsule tips over on death.
 
 Event helpers: `present_death` (body becomes a corpse), `present_activation` (the acting local player's view model swings or recoils), `present_damage` (that player's HUD flashes `amount / health_max`; it runs per `DAMAGED` event, and a blow of several [damage types](../../mythic-rs/docs/features/damage-types.md#hosts-c-abi) yields one event per type, the type in `detail`).
+
+## Death camera
+
+`include/mythic_godot/death_camera.h`. While a local player is dead, its first-person camera collapses: it sinks to the floor, rolls, and turns toward where its killer stood when it died (a fixed point, as in CompuQuest's Kotlin original; Marloth's Unreal `CameraTransition` did the drop and roll). The camera is the corpse's `Head/Camera3D`, which the player's pane follows; only that node moves, never `Head` or the body (`Head` carries the pitch the body reports). A respawn brings a new body with its own camera, so nothing is reset.
+
+- `DeathCameraSettings` (defaults, Kotlin's `playerDeathCollapse`): `floor_height` 0.15 m over the body origin (its feet); `drop_rate` 0.05, `turn_rate` 0.1 and `roll_rate` 0.05, each the fraction of the remaining gap closed per 60 Hz step (applied as `1 - (1 - rate)^(dt·60)`); `roll_toward_killer` 0.3 rad, `roll_without_killer` 0.5 rad.
+- `DeathCameras`: one entry per local player (`kMaxLocalPlayers`): `active`, `has_target`, `target` (Godot global position). The game owns it.
+- `present_death_camera(session, cameras, event)`, in the game's `MYTHIC_EVENT_DIED` case: for a local player's character it starts the entry; with a killer (`other_id` ≠ 0) whose living body (not a corpse) exists, the target is that body's `Head` global position (origin + 1.6 m without a head). No killer (debug damage, environment): no target, so the camera only sinks and rolls.
+- `update_death_cameras(session, cameras, settings, dt)`, each frame after `update_player_presentation`: for each active entry while the player's view is dead, the possessed corpse's camera eases its height toward the floor, its yaw (shortest way) and pitch toward the target, and its roll toward the roll for its case. The angles are eased as the camera's global Euler angles (YXZ), so the corpse's yaw and head pitch at death need no unpicking. An entry clears once the player lives again.
+- Look is ignored while dead: `apply_look` (and so `apply_stick_look` and a game's mouse look through it) does nothing for a player whose view says dead (`local_player_dead`), whether or not the game runs a death camera.
 
 ## HUD (`MythicHud`)
 
@@ -73,3 +83,26 @@ Controls should use `mouse_filter = IGNORE` so clicks reach the game's `_unhandl
 - `spawn_oriented_effect(root, scene, pose, name)`: instance a one-shot effect at the pose's point with its −Z along the pose's look (yaw/pitch, e.g. a `WOUNDED` event's blow direction). The scene root must emit `finished` (it is connected to `queue_free`); without it the effect is freed at once, with a warning. The caller names it (e.g. a counter, so freed names are never reused).
 
 A null scene shows nothing; presentation never stops a session.
+
+## Sounds
+
+`include/mythic_godot/sounds.h`. Positional one-shot sounds for step events and landings, chosen by the game's **sound table**, a presentation-only data file: the sim and the C ABI know nothing of sounds. Like the death camera, Kotlin CompuQuest's audio is the model (sounds per accessory use and per character, hurt throttled, a 30 m reach); Unreal Marloth's `AudioApplications` likewise made sound an accessory-use concern.
+
+```json
+{
+  "sounds": [ { "id": "swish_attack", "file": "res://assets/audio/swish_attack.wav", "volume": 1.0 } ],
+  "accessories": [ { "id": "sword", "use": "swish_attack" } ],
+  "characters": [ { "id": "player", "death": "skeleton_death", "hurt": "player_hurt", "landing": "feet_landing" } ]
+}
+```
+
+- `load_sound_table(path, table)`: `sounds` (id, `res://` file, linear volume, default 1), `accessories` (accessory definition id → its use sound), `characters` (character definition id → optional `death`, `hurt`, `landing`). A sound whose file is missing or not audio, and a reference to an unknown sound id, are each reported with `push_warning` and dropped (a reference to a sound already dropped for its file is not reported again). An unreadable document is a `push_error` and returns false with an empty table; the game runs silent. `SoundTable` also holds `hurt_interval` (0.5 s), `max_distance` (30 m) and `landing_full_speed` (6 m/s).
+- `SoundState` (the game owns it, and resets it with the session): `now` (seconds, advanced by `update_sounds`), each character's last hurt time.
+- `present_sounds(session, table, state, event, world)`, per step event:
+  - `ACTIVATED` → the accessory's use sound at the user's `Head` (body origin without one)
+  - `DAMAGED` → the character's `hurt` at its body, once per character per step (a blow of several damage types is several events) and only when `hurt_interval` has passed since its last hurt sound (Kotlin's 30-frame timer)
+  - `DIED` → the character's `death` at its body (now a corpse)
+- `update_sounds(session, table, state, world, dt)`, each frame: advances `now`, and for each linked body whose `take_landing_speed()` is above 0 plays its character's `landing` at volume × `min(1, speed / landing_full_speed)` (Kotlin's landing: faster than 4 m/s, full at 6 m/s). Landing is detected by the host body, not the sim.
+- `play_sound_at(table, state, id, world, position, volume_scale)`: the player behind them, for games' own sounds. A new `AudioStreamPlayer3D` named `Sound_<id>` (readable suffixes for overlaps: `Sound_<id>2`) under `world`, at the global position, `volume_db = linear_to_db(volume)`, `max_distance` from the table, playing. It is freed by a `SceneTreeTimer` after the stream's `get_length()` + 0.1 s (2 s for a stream of unknown length), not on `finished`, so it behaves the same under the Dummy audio driver of headless runs, and playbooks can find it.
+
+**Listeners and a known difference.** Every splitscreen pane listens at its camera, and Godot mixes a positional sound once per listener in range. So with several panes a sound near more than one player is heard once for each of them (louder), whereas Kotlin played each sound once, at its nearest listener, and culled it past 30 m from all of them. Here `max_distance` gives the same 30 m reach per listener.

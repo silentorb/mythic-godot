@@ -61,6 +61,8 @@ int64_t MythicSplitscreen::add_pane() {
 	viewport->set_name("SubViewport");
 	// No own world: the pane renders the session's world (the root viewport's).
 	viewport->set_handle_input_locally(false);
+	// Each pane's current camera (following its player's body camera) hears the world.
+	viewport->set_as_audio_listener_3d(true);
 	container->add_child(viewport);
 
 	Camera3D *camera = memnew(Camera3D);

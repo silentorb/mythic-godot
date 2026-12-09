@@ -30,7 +30,7 @@ On any failure it logs, frees the nodes it made, destroys the sim and leaves the
 
 | Item | Contract |
 |---|---|
-| `MythicCharacterBody` | `CharacterBody3D` with a `body_id` property; `make_report` (pose, velocity, on-floor, gravity, converted to Z-up), `apply_look` (yaw rotates the body, pitch the `Head` node, ±80°), `apply_command` (look, velocity, `move_and_slide`), `become_corpse` (corpse layer, capsule tipped if there is a `MeshInstance3D`, view model cleared, then the `became_corpse` signal), `hidden` (set each frame by `sync_body_states`; `hidden_changed(hidden)` on change). It makes no decisions. Expected children: `Head` → `Camera3D` → optional `ViewModel` (`MythicViewModel`), and an optional `MeshInstance3D` capsule; other depictions (sprites) listen to the two signals. |
+| `MythicCharacterBody` | `CharacterBody3D` with a `body_id` property; `make_report` (pose, velocity, on-floor, gravity, converted to Z-up), `apply_look` (yaw rotates the body, pitch the `Head` node, ±80°), `apply_command` (look, velocity, `move_and_slide`; reaching the floor from the air while falling faster than the `landing_speed` property, default 4 m/s, is a landing: it emits `landed(speed)` and is kept for `take_landing_speed()`, which returns the speed once and then 0), `become_corpse` (corpse layer, capsule tipped if there is a `MeshInstance3D`, view model cleared, then the `became_corpse` signal), `hidden` (set each frame by `sync_body_states`; `hidden_changed(hidden)` on change). It makes no decisions. Expected children: `Head` → `Camera3D` → optional `ViewModel` (`MythicViewModel`), and an optional `MeshInstance3D` capsule; other depictions (sprites) listen to its signals. |
 | Node name / group | `Body<id>` under the scene root, group `character_body`. |
 | Placement | The transform is set **before** `add_child`: a kinematic body moved after entering the tree sits at the origin in the physics space until the next step and shoves other bodies. |
 | Freed node | The next step despawns its body in the sim (the character persists). |
@@ -53,7 +53,7 @@ Then `session_events(session)` iterates the step's `MythicEvent`s (valid until t
 
 ## A game's frame
 
-The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → per event `present_accessory_effects` and a `switch` (died → `present_death`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `sync_zones` → `sync_obstacles` ([physics services](physics-services.md#obstacles)) → `sync_body_states` → `update_player_presentation`. See [design](design.md).
+The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → per event `present_accessory_effects` and a `switch` (died → `present_death` and `present_death_camera`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `sync_zones` → `sync_obstacles` ([physics services](physics-services.md#obstacles)) → `sync_body_states` → `update_player_presentation` → `update_death_cameras` ([presentation](presentation.md#death-camera)). See [design](design.md).
 
 Summoned characters ([summons](../../mythic-rs/docs/features/summons.md)) arrive as `BODY_SPAWNED` and leave as `BODY_REMOVED`, like a respawn and a corpse, so the same two cases present them.
 
@@ -61,4 +61,4 @@ A session ends with its world scene: when `scene_root_alive` turns false (scene 
 
 ## Helpers
 
-`local_body_id` / `local_body_node` (player index → possessed body), `local_player_of_character`, `find_body_node`, `session_tick`, `accessory_id` (definition index → id, "" for none), `apply_look` / `apply_stick_look`, `clear_held_input` / `clear_pad_input`, `toggle_ai_control` (debug: hand player 1's body to the standby AI and back).
+`local_body_id` / `local_body_node` (player index → possessed body), `local_player_of_character`, `local_player_dead` (has a character whose last view is dead), `find_body_node`, `session_tick`, `accessory_id` (definition index → id, "" for none), `apply_look` / `apply_stick_look` (ignored while the player is dead), `clear_held_input` / `clear_pad_input`, `toggle_ai_control` (debug: hand player 1's body to the standby AI and back).

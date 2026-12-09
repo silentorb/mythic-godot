@@ -57,15 +57,18 @@ void present_accessory_effects(
 godot::Node3D *spawn_oriented_effect(
 		godot::Node *root, const godot::Ref<godot::PackedScene> &scene, const MythicPose &pose, const godot::String &name);
 
-/// The root viewport's 3D, turned off while splitscreen panes render the world.
+/// The root viewport's 3D and 3D audio listening, turned off while splitscreen panes render
+/// and hear the world.
 struct Root3dOverride {
 	bool active = false;
 	bool was_disabled = false;
+	bool was_audio_listener = false;
 };
 
 /// A `MythicSplitscreen` (named `Splitscreen`) under the session's scene root with one pane per
 /// local player, each with an instance of `hud_scene` (null = no HUD), and the root viewport's
-/// 3D turned off (it would only draw the world again underneath).
+/// 3D turned off (it would only draw the world again underneath) and its 3D audio listener too
+/// (each pane listens at its own camera).
 godot::MythicSplitscreen *spawn_splitscreen(const Session &session, const godot::Ref<godot::PackedScene> &hud_scene,
 		godot::Viewport *root_viewport, Root3dOverride &root_3d);
 /// Free the splitscreen and restore the root viewport's 3D (also after the scene freed it).

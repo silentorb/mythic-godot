@@ -440,7 +440,18 @@ uint64_t session_tick(const Session &session) {
 	return tick;
 }
 
+bool local_player_dead(const Session &session, size_t index) {
+	if (index >= session.players.size()) {
+		return false;
+	}
+	const MythicPlayerView &view = session.players[index].view;
+	return view.character_id != 0 && view.alive == 0;
+}
+
 void apply_look(const Session &session, size_t index, float yaw_delta, float pitch_delta) {
+	if (local_player_dead(session, index)) {
+		return;
+	}
 	if (MythicCharacterBody *body = local_body_node(session, index)) {
 		body->apply_look(yaw_delta, pitch_delta);
 	}

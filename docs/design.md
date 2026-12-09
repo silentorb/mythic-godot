@@ -20,7 +20,10 @@ if (!mythic::step_session(session, world, dt)) return;
 for (const MythicEvent &event : mythic::session_events(session)) {
 	mythic::present_accessory_effects(session, accessory_scenes, event, effects_spawned);
 	switch (event.kind) {
-		case MYTHIC_EVENT_DIED: mythic::present_death(session, event); break;
+		case MYTHIC_EVENT_DIED:
+			mythic::present_death(session, event);
+			mythic::present_death_camera(session, death_cameras, event);
+			break;
 		case MYTHIC_EVENT_BODY_SPAWNED: mythic::spawn_linked_body(session, config, event.detail, event.body_id, event.pose); break;
 		case MYTHIC_EVENT_BODY_REMOVED: mythic::remove_linked_body(session, event.body_id); break;
 		case MYTHIC_EVENT_ACTIVATED: mythic::present_activation(session, event); break;
@@ -33,6 +36,7 @@ mythic::sync_zones(session, accessory_scenes, zone_nodes);
 mythic::sync_obstacles(session, accessory_scenes, obstacle_nodes);
 mythic::sync_body_states(session);
 mythic::update_player_presentation(session, splitscreen);
+mythic::update_death_cameras(session, death_cameras, death_camera_settings, dt);
 ```
 
 Every line is a choice the game can change (skip a system, reorder, give an event a different meaning) without touching Mythic. The cost is that each game writes a few hundred lines of composition; that is deliberate.

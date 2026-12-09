@@ -9,6 +9,6 @@ Contracts for mythic-godot's systems. Skim the triggers and read only the matchi
 | [coordinates.md](coordinates.md) | Converting between the sim's right-handed **Z-up** and Godot's **Y-up**. |
 | [physics-services.md](physics-services.md) | Answering the sim's **ray / sphere queries** with Godot's physics, **collision layers**, standing the sim's timed **obstacles** as colliders (`sync_obstacles`). |
 | [input.md](input.md) | **Input**: per-device routing to local players, joining, latching, sampling, mouse and stick look, input-map action names. |
-| [presentation.md](presentation.md) | **Splitscreen** panes, the **HUD** (`MythicHud` node paths), the first-person **view model**, missiles, one-shot effects. |
+| [presentation.md](presentation.md) | **Splitscreen** panes, the **HUD** (`MythicHud` node paths), the first-person **view model**, missiles, one-shot effects, the **death camera**, **sounds** (sound table, positional one-shots, listeners). |
 | [navigation.md](navigation.md) | Building the sim's **navmesh** from level geometry, the debug overlay. |
 | [automation.md](automation.md) | **Playbook automation**: the gRPC host, the Godot ops table and `invoke` ops, wiring a game's playbooks. |
