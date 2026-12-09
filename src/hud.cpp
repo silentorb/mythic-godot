@@ -29,18 +29,48 @@ String display_name(const String &id) {
 
 void MythicHud::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("flash_damage", "fraction_of_max"), &MythicHud::flash_damage);
+	ClassDB::bind_method(D_METHOD("set_death_text", "text"), &MythicHud::set_death_text);
+	ClassDB::bind_method(D_METHOD("get_death_text"), &MythicHud::get_death_text);
+	ClassDB::bind_method(D_METHOD("set_death_tint", "alpha"), &MythicHud::set_death_tint);
+	ClassDB::bind_method(D_METHOD("get_death_tint"), &MythicHud::get_death_tint);
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "death_text"), "set_death_text", "get_death_text");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "death_tint", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_death_tint",
+			"get_death_tint");
 }
 
 void MythicHud::_process(double delta) {
-	if (flash <= 0.0f) {
+	if (flash <= 0.0f && !dead) {
 		return;
 	}
 	flash = std::max(0.0f, flash - kFlashFadePerSecond * static_cast<float>(delta));
+	if (dead) {
+		flash = std::max(flash, static_cast<float>(death_tint));
+	}
+	apply_flash();
+}
+
+void MythicHud::apply_flash() {
 	if (auto *rect = Object::cast_to<ColorRect>(get_node_or_null(NodePath(kFlashPath)))) {
 		Color color = rect->get_color();
 		color.a = flash;
 		rect->set_color(color);
 	}
+}
+
+void MythicHud::set_death_text(const String &text) {
+	death_text = text;
+}
+
+String MythicHud::get_death_text() const {
+	return death_text;
+}
+
+void MythicHud::set_death_tint(double alpha) {
+	death_tint = std::clamp(alpha, 0.0, 1.0);
+}
+
+double MythicHud::get_death_tint() const {
+	return death_tint;
 }
 
 void MythicHud::flash_damage(float fraction_of_max) {
@@ -72,13 +102,19 @@ void MythicHud::show_view(const MythicPlayerView &view, const MythicSim *sim) {
 			cooldown->set_value(state.cooldown);
 		}
 	}
+	dead = view.character_id != 0 && view.alive == 0;
+	if (dead && flash < death_tint) {
+		flash = static_cast<float>(death_tint);
+		apply_flash();
+		set_process(true);
+	}
 	if (auto *death = Object::cast_to<Label>(get_node_or_null(NodePath(kDeathPath)))) {
-		const bool dead = view.character_id != 0 && view.alive == 0;
 		death->set_visible(dead);
 		if (dead) {
 			const int64_t seconds = static_cast<int64_t>(std::ceil(view.respawn_in));
-			death->set_text(seconds > 0 ? String("You died — respawning in ") + String::num_int64(seconds)
-										: String("You died"));
+			Dictionary values;
+			values["seconds"] = seconds;
+			death->set_text(seconds > 0 ? death_text.format(values) : String("You died"));
 		}
 	}
 }

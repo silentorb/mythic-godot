@@ -198,7 +198,10 @@ int32_t cb_sim_tick(void *userdata, int64_t *out_tick) {
 // - player_view {player = 0}: a local player's HUD view
 // - debug_damage_player {amount, player = 0}: sourceless damage to a local player's character
 //   next step
-// - node_property {node, property}: {found, value}
+// - debug_add_accessory {id, duration = 0, player = 0}: give a local player's character the
+//   accessory `id` (e.g. a status) next step, for `duration` s (0: until removed)
+// - node_property {node, property}: {found, value}; `property` may be a sub-property path
+//   such as "environment:adjustment_saturation" (null when a link in it is null)
 // - find_nodes {pattern}: {paths} (relative to the current scene) of nodes under it whose name
 //   matches the glob `pattern` (e.g. "BloodSpray*")
 // - batch {requests: [...]}: {replies: [...]}, all in the same frame
@@ -317,7 +320,26 @@ Dictionary run_op(AutomationContext *host, const Dictionary &request) {
 		Dictionary reply;
 		reply["found"] = node != nullptr;
 		if (node != nullptr) {
-			reply["value"] = node->get(StringName(String(request.get("property", ""))));
+			// "a:b:c": each link read from the previous (objects and values such as Color); a
+			// null object link, or a missing member, reads as null.
+			const PackedStringArray names = String(request.get("property", "")).split(":");
+			Variant value = node;
+			for (int64_t i = 0; i < names.size(); i++) {
+				if (value.get_type() == Variant::OBJECT) {
+					Object *object = value;
+					value = object != nullptr ? object->get(StringName(names[i])) : Variant();
+				} else {
+					bool valid = false;
+					value = value.get_named(StringName(names[i]), valid);
+					if (!valid) {
+						value = Variant();
+					}
+				}
+				if (value.get_type() == Variant::NIL) {
+					break;
+				}
+			}
+			reply["value"] = value;
 		}
 		return reply;
 	}
@@ -386,6 +408,19 @@ Dictionary run_op(AutomationContext *host, const Dictionary &request) {
 		const float amount = static_cast<float>(static_cast<double>(request.get("amount", 0.0)));
 		if (mythic_sim_debug_damage(session->sim, character, amount) != MYTHIC_OK) {
 			return error_reply(String("debug_damage failed: ") + mythic_last_error());
+		}
+		return Dictionary();
+	}
+	if (op == "debug_add_accessory") {
+		const int64_t player = player_index(request);
+		if (player < 0 || player >= player_count) {
+			return error_reply("debug_add_accessory: no such local player");
+		}
+		const uint32_t character = session->players[static_cast<size_t>(player)].ids.character_id;
+		const CharString id = String(request.get("id", "")).utf8();
+		const float duration = static_cast<float>(static_cast<double>(request.get("duration", 0.0)));
+		if (mythic_sim_debug_add_accessory(session->sim, character, id.get_data(), duration) != MYTHIC_OK) {
+			return error_reply(String("debug_add_accessory failed: ") + mythic_last_error());
 		}
 		return Dictionary();
 	}

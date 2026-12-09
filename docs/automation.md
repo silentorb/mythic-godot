@@ -36,7 +36,8 @@ Table entries: `load_scene`, `wait_frames` (handled in Rust across polls), `clas
 | `body_view {node}` | `{found, character_id, alive, corpse, health, health_max, hidden}` (`hidden`: a held [`hidden` status](../../mythic-rs/docs/features/statuses.md)) |
 | `player_view {player = 0}` | A local player's HUD view (`character_id`, `alive`, `health`, `health_max`, `stamina`, `respawn_in`, `wielded` (accessory id), `actions`: `[{category, accessory, cooldown}]` per action category, `hidden`) |
 | `debug_damage_player {amount, player = 0}` | Sourceless, untyped damage (no resistance applies) to that player's character next step |
-| `node_property {node, property}` | `{found, value}` |
+| `debug_add_accessory {id, duration = 0, player = 0}` | Give that player's character the accessory `id` (e.g. a status such as `hidden`) next step, for `duration` s (0: until removed); mythic-rs `mythic_sim_debug_add_accessory` |
+| `node_property {node, property}` | `{found, value}`; `property` may be a sub-property path (`environment:adjustment_saturation`), `null` when a link in it is null |
 | `find_nodes {pattern}` | `{paths}` under the current scene whose names match the glob |
 | `batch {requests: [...]}` | `{replies: [...]}`, all in the same frame |
 

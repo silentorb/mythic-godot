@@ -42,8 +42,8 @@ A `CanvasLayer`, the root of the game's HUD scene, instanced as `Hud` in each pa
 | `Actions/Action1..8` | PanelContainer | One cell per [action category](../../mythic-rs/docs/features/action-categories.md), in data order. Cells past the game's categories are hidden. |
 | `Actions/ActionN/VBox/Name` | Label | The category's active accessory id prettified (`missile_wand` → "Missile Wand"), "—" when none is held |
 | `Actions/ActionN/VBox/Cooldown` | ProgressBar (0..1) | Cooldown fraction |
-| `DamageFlash` | ColorRect | Alpha `0.25 + fraction` (≤ 0.6) on damage, fading 1.5/s |
-| `DeathMessage` | Label | Visible while dead: "You died — respawning in ⌈respawn_in⌉" |
+| `DamageFlash` | ColorRect | Alpha `0.25 + fraction` (≤ 0.6) on damage, fading 1.5/s; held at least at the root's `death_tint` while dead (default 0: none), fading after respawn |
+| `DeathMessage` | Label | Visible while dead: the root's `death_text` with `{seconds}` = ⌈respawn_in⌉ (default "You died — respawning in {seconds}"), "You died" once it reaches 0 |
 
 Controls should use `mouse_filter = IGNORE` so clicks reach the game's `_unhandled_input`.
 
