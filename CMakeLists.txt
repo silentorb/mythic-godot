@@ -20,6 +20,7 @@ endif()
 message(STATUS "mythic-godot: using mythic.h from ${MYTHIC_RS_ROOT}/include")
 
 add_library(mythic_godot STATIC
+	src/accessory_scenes.cpp
 	src/automation.cpp
 	src/character_body.cpp
 	src/hud.cpp
@@ -31,6 +32,7 @@ add_library(mythic_godot STATIC
 	src/register_types.cpp
 	src/session.cpp
 	src/splitscreen.cpp
+	src/transient_effect.cpp
 	src/view_model.cpp
 )
 

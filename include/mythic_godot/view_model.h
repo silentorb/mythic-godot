@@ -7,7 +7,9 @@ namespace godot {
 
 /// First-person view of the wielded accessory, under the body's camera. Shows the scene
 /// `<scene_directory>/<accessory id>.tscn` (nothing when there is none) and plays a short
-/// horizontal slash or recoil when the accessory is used. Presentation only.
+/// horizontal slash or recoil when the accessory is used. A scene whose root has
+/// `play_activation(kind)` plays its own instead, and one with `set_cooldown(fraction)` is told
+/// the accessory's cooldown (e.g. a sprite showing a "used" frame). Presentation only.
 class MythicViewModel : public Node3D {
 	GDCLASS(MythicViewModel, Node3D);
 
@@ -20,6 +22,10 @@ class MythicViewModel : public Node3D {
 	Transform3D slash_pose;
 	/// Render layers of the shown accessory's visuals (1 = the default layer).
 	uint32_t render_layers = 1;
+	/// The wielded accessory's remaining cooldown fraction (0 = ready), passed to the scene.
+	double cooldown = 0.0;
+	/// The shown scene's root, if any.
+	Node *shown() const;
 
 	/// The slash pose orbited `angle` radians about the camera's up axis (CCW = left).
 	Transform3D slash_at(float angle) const;
@@ -44,8 +50,13 @@ public:
 	/// splitscreen gives each player's view model its own layer.
 	void set_render_layers(int64_t layers);
 	int64_t get_render_layers() const;
-	/// Horizontal slash (melee) or recoil (missile); other kinds do nothing.
+	/// Horizontal slash (melee) or recoil (missile); other kinds do nothing. Defers to the
+	/// scene root's `play_activation(kind)` when it has one.
 	void play_activation(int kind);
+	/// The wielded accessory's cooldown fraction; forwarded to the scene root's
+	/// `set_cooldown(fraction)` when it has one.
+	void set_cooldown(double fraction);
+	double get_cooldown() const;
 };
 
 } // namespace godot

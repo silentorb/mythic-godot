@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mythic.h"
+#include "mythic_godot/accessory_scenes.h"
 
 #include <cstdint>
 #include <string>
@@ -19,15 +20,13 @@ struct Session;
 
 /// Obstacle id -> its node.
 using ObstacleNodes = std::unordered_map<uint32_t, godot::ObjectID>;
-/// Accessory definition id (e.g. "summon_ice_wall") -> the scene that dresses its obstacles.
-using ObstacleScenes = std::unordered_map<std::string, godot::Ref<godot::PackedScene>>;
 
 /// Stand a `StaticBody3D` (named `Obstacle<id>`, under the session's scene root, on the world
 /// collision layer) with a box shape of the obstacle's size, its base on the ground, facing the
-/// obstacle's yaw, for every new obstacle; free those that are gone. When `scenes` maps the
-/// placing accessory's id, an instance of that scene is added under the body for its looks
-/// (the box stays the collider).
-void sync_obstacles(const Session &session, const ObstacleScenes &scenes, ObstacleNodes &nodes);
+/// obstacle's yaw, for every new obstacle; free those that are gone. When the placing
+/// accessory has an `obstacle` scene (`AccessoryScenes`), an instance of it is added under the
+/// body, named `Looks`, for its looks (the box stays the collider).
+void sync_obstacles(const Session &session, AccessoryScenes &scenes, ObstacleNodes &nodes);
 void free_obstacles(ObstacleNodes &nodes);
 
 } // namespace mythic

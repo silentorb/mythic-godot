@@ -47,12 +47,16 @@ public:
 	/// other panes.
 	static constexpr int kViewModelLayerFirst = 11;
 	static constexpr int kMaxPanes = 4;
+	/// Render layers 15..18: player *n*'s own body, which its own pane does not draw.
+	static constexpr int kSelfLayerFirst = 15;
 
 	/// Pane `index`'s share of the screen (normalized) with `count` panes: 1 = full; 2 =
 	/// left/right halves; 3 = two top quadrants and a full-width bottom half; 4 = quadrants.
 	static Rect2 split_rect(int index, int count);
 	/// Render-layer bit of player `index`'s view model.
 	static uint32_t view_model_layer_bit(int index);
+	/// Render layer bit of pane `index`'s own body (hidden from that pane only).
+	static uint32_t self_layer_bit(int index);
 
 	void _process(double delta) override;
 

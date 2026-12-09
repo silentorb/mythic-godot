@@ -14,12 +14,15 @@ namespace godot {
 /// It makes no decisions and does not know which controller drives it.
 ///
 /// Expected children: `Head` (Node3D, carries pitch) with `Head/Camera3D`, the optional
-/// `Head/Camera3D/ViewModel` (MythicViewModel), and `MeshInstance3D` (the visible capsule).
+/// `Head/Camera3D/ViewModel` (MythicViewModel), and the optional `MeshInstance3D` (a visible
+/// capsule, tipped over on death). Other depictions react to the `became_corpse` and
+/// `hidden_changed` signals.
 class MythicCharacterBody : public CharacterBody3D {
 	GDCLASS(MythicCharacterBody, CharacterBody3D);
 
 	uint32_t body_id = 0;
 	bool corpse = false;
+	bool hidden = false;
 
 protected:
 	static void _bind_methods();
@@ -39,6 +42,10 @@ public:
 	/// attacks) and tip the capsule over.
 	void become_corpse();
 	bool is_corpse() const;
+	/// Whether its character is hidden from enemies (from the body view, `sync_body_states`);
+	/// emits `hidden_changed` on change.
+	void set_hidden(bool p_hidden);
+	bool is_hidden() const;
 
 	/// Physical state after the last move_and_slide, in sim coordinates.
 	MythicBodyReport make_report() const;

@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -77,6 +78,7 @@ bool spawn_character_body(
 	}
 	return spawn_body_node(scene_root, body_scene, body_id, pose, out_link);
 }
+
 
 String ai_definition_for(const Node3D *marker, const SessionConfig &config) {
 	if (marker->has_meta(kCharacterDefinitionMeta)) {
@@ -207,7 +209,8 @@ bool start_session(Node *scene_root, const SessionConfig &config, Session &out) 
 	for (Node3D *marker : find_spawns(scene_root, kAiSpawnGroup)) {
 		uint32_t character = 0;
 		BodyLink link;
-		if (!spawn_character_body(session.sim, scene_root, config.body_scene, marker, ai_definition_for(marker, config),
+		const String definition = ai_definition_for(marker, config);
+		if (!spawn_character_body(session.sim, scene_root, body_scene_for(config, definition), marker, definition,
 					character, link)) {
 			return fail();
 		}
@@ -276,7 +279,7 @@ int64_t add_local_player(Session &session, const SessionConfig &config, int32_t 
 		return -1;
 	}
 	BodyLink link;
-	if (!spawn_body_node(scene_root, config.body_scene, body_id, spawn, link)) {
+	if (!spawn_body_node(scene_root, body_scene_for(config, config.player_definition), body_id, spawn, link)) {
 		return -1;
 	}
 	if (!sim_ok(mythic_sim_assign_character(sim, ids.player_id, ids.character_id), "assign_character") ||
@@ -355,9 +358,27 @@ bool spawn_body_node(
 	return true;
 }
 
-bool spawn_linked_body(Session &session, const Ref<PackedScene> &body_scene, uint32_t body_id, const MythicPose &pose) {
+Ref<PackedScene> body_scene_for(const SessionConfig &config, const String &definition_id) {
+	if (!config.body_scene_directory.is_empty() && !definition_id.is_empty()) {
+		const String path = config.body_scene_directory.path_join(definition_id + String(".tscn"));
+		if (ResourceLoader::get_singleton()->exists(path)) {
+			Ref<PackedScene> scene = ResourceLoader::get_singleton()->load(path);
+			if (scene.is_valid()) {
+				return scene;
+			}
+			UtilityFunctions::push_warning("mythic session: '", path, "' is not a scene; using the default body.");
+		}
+	}
+	return config.body_scene;
+}
+
+bool spawn_linked_body(
+		Session &session, const SessionConfig &config, uint32_t definition_index, uint32_t body_id, const MythicPose &pose) {
+	const String definition = definition_index == MYTHIC_NO_DEFINITION
+			? String()
+			: character_id(session, static_cast<int32_t>(definition_index));
 	BodyLink link;
-	if (!spawn_body_node(session_scene_root(session), body_scene, body_id, pose, link)) {
+	if (!spawn_body_node(session_scene_root(session), body_scene_for(config, definition), body_id, pose, link)) {
 		return false;
 	}
 	session.bodies.push_back(link);
@@ -535,6 +556,11 @@ void toggle_ai_control(Session &session, uint32_t &swapped_body_id) {
 
 String accessory_id(const Session &session, int32_t definition) {
 	const char *id = session.sim != nullptr ? mythic_sim_accessory_definition_id(session.sim, definition) : nullptr;
+	return id != nullptr ? String(id) : String();
+}
+
+String character_id(const Session &session, int32_t definition) {
+	const char *id = session.sim != nullptr ? mythic_sim_character_definition_id(session.sim, definition) : nullptr;
 	return id != nullptr ? String(id) : String();
 }
 

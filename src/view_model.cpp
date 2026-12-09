@@ -36,6 +36,10 @@ void MythicViewModel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("show_accessory", "id"), &MythicViewModel::show_accessory);
 	ClassDB::bind_method(D_METHOD("get_accessory_id"), &MythicViewModel::get_accessory_id);
 	ClassDB::bind_method(D_METHOD("play_activation", "kind"), &MythicViewModel::play_activation);
+	ClassDB::bind_method(D_METHOD("set_cooldown", "fraction"), &MythicViewModel::set_cooldown);
+	ClassDB::bind_method(D_METHOD("get_cooldown"), &MythicViewModel::get_cooldown);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "cooldown", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE), "set_cooldown",
+			"get_cooldown");
 	ClassDB::bind_method(D_METHOD("set_render_layers", "layers"), &MythicViewModel::set_render_layers);
 	ClassDB::bind_method(D_METHOD("get_render_layers"), &MythicViewModel::get_render_layers);
 	ClassDB::bind_method(D_METHOD("_set_slash_angle", "angle"), &MythicViewModel::set_slash_angle);
@@ -90,7 +94,26 @@ void MythicViewModel::show_accessory(const String &id) {
 	if (Node *instance = scene->instantiate()) {
 		apply_layers(instance, render_layers);
 		add_child(instance);
+		if (instance->has_method("set_cooldown")) {
+			instance->call("set_cooldown", cooldown);
+		}
 	}
+}
+
+Node *MythicViewModel::shown() const {
+	return get_child_count() > 0 ? get_child(0) : nullptr;
+}
+
+void MythicViewModel::set_cooldown(double fraction) {
+	cooldown = fraction;
+	Node *scene = shown();
+	if (scene != nullptr && scene->has_method("set_cooldown")) {
+		scene->call("set_cooldown", fraction);
+	}
+}
+
+double MythicViewModel::get_cooldown() const {
+	return cooldown;
 }
 
 void MythicViewModel::set_render_layers(int64_t layers) {
@@ -118,6 +141,10 @@ void MythicViewModel::set_slash_angle(float angle) {
 
 void MythicViewModel::play_activation(int kind) {
 	if (!rest_captured || get_child_count() == 0 || !is_inside_tree()) {
+		return;
+	}
+	if (Node *scene = shown(); scene->has_method("play_activation")) {
+		scene->call("play_activation", kind);
 		return;
 	}
 	set_transform(rest);

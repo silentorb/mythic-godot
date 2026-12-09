@@ -23,6 +23,12 @@ void MythicCharacterBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_body_id", "body_id"), &MythicCharacterBody::set_body_id);
 	ClassDB::bind_method(D_METHOD("get_body_id"), &MythicCharacterBody::get_body_id);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "body_id"), "set_body_id", "get_body_id");
+	ClassDB::bind_method(D_METHOD("is_corpse"), &MythicCharacterBody::is_corpse);
+	ClassDB::bind_method(D_METHOD("set_hidden", "hidden"), &MythicCharacterBody::set_hidden);
+	ClassDB::bind_method(D_METHOD("is_hidden"), &MythicCharacterBody::is_hidden);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "hidden"), "set_hidden", "is_hidden");
+	ADD_SIGNAL(MethodInfo("became_corpse"));
+	ADD_SIGNAL(MethodInfo("hidden_changed", PropertyInfo(Variant::BOOL, "hidden")));
 }
 
 void MythicCharacterBody::set_body_id(int64_t p_body_id) {
@@ -60,10 +66,23 @@ void MythicCharacterBody::become_corpse() {
 	if (MythicViewModel *view_model = get_view_model()) {
 		view_model->show_accessory(String());
 	}
+	emit_signal("became_corpse");
 }
 
 bool MythicCharacterBody::is_corpse() const {
 	return corpse;
+}
+
+void MythicCharacterBody::set_hidden(bool p_hidden) {
+	if (hidden == p_hidden) {
+		return;
+	}
+	hidden = p_hidden;
+	emit_signal("hidden_changed", hidden);
+}
+
+bool MythicCharacterBody::is_hidden() const {
+	return hidden;
 }
 
 MythicBodyReport MythicCharacterBody::make_report() const {

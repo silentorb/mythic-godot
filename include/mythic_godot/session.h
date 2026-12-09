@@ -47,9 +47,17 @@ struct SessionConfig {
 	godot::String player_definition;
 	/// Character definition for `ai_spawn` markers without `kCharacterDefinitionMeta`.
 	godot::String default_ai_definition;
-	/// Scene instanced for every body; its root must be a `MythicCharacterBody`.
+	/// Scene instanced for a body whose character definition has no scene of its own; its root
+	/// must be a `MythicCharacterBody`.
 	godot::Ref<godot::PackedScene> body_scene;
+	/// A character definition's own body scene is `<body_scene_directory>/<definition>.tscn`
+	/// when that exists (same root rule). Empty: every body uses `body_scene`.
+	godot::String body_scene_directory = "res://scenes/bodies";
 };
+
+/// The body scene for characters of `definition_id`: its own scene under
+/// `config.body_scene_directory`, else `config.body_scene`.
+godot::Ref<godot::PackedScene> body_scene_for(const SessionConfig &config, const godot::String &definition_id);
 
 /// A local human player's sim records.
 struct LocalPlayerIds {
@@ -129,9 +137,10 @@ bool spawn_body_node(
 		const MythicPose &pose,
 		BodyLink &out_link);
 
-/// `spawn_body_node` under the session's scene root, linked into `session.bodies`.
+/// `spawn_body_node` under the session's scene root, linked into `session.bodies`, with the
+/// body scene for character definition `definition_index` (`BODY_SPAWNED`'s detail).
 bool spawn_linked_body(
-		Session &session, const godot::Ref<godot::PackedScene> &body_scene, uint32_t body_id, const MythicPose &pose);
+		Session &session, const SessionConfig &config, uint32_t definition_index, uint32_t body_id, const MythicPose &pose);
 /// Free body `body_id`'s node and unlink it (the sim already removed the body).
 void remove_linked_body(Session &session, uint32_t body_id);
 
@@ -172,5 +181,7 @@ void toggle_ai_control(Session &session, uint32_t &swapped_body_id);
 
 /// Accessory definition id for a view's definition index ("" = none).
 godot::String accessory_id(const Session &session, int32_t definition);
+/// Character definition id for a body view's or `BODY_SPAWNED`'s definition index ("" = none).
+godot::String character_id(const Session &session, int32_t definition);
 
 } // namespace mythic

@@ -18,17 +18,20 @@ A game's composition (Marloth Rogue's `MarlothGlobal::tick_once`, abridged):
 mythic::apply_stick_look(session, gamepad_look_speed, dt);
 if (!mythic::step_session(session, world, dt)) return;
 for (const MythicEvent &event : mythic::session_events(session)) {
+	mythic::present_accessory_effects(session, accessory_scenes, event, effects_spawned);
 	switch (event.kind) {
 		case MYTHIC_EVENT_DIED: mythic::present_death(session, event); break;
-		case MYTHIC_EVENT_BODY_SPAWNED: mythic::spawn_linked_body(session, config.body_scene, event.body_id, event.pose); break;
+		case MYTHIC_EVENT_BODY_SPAWNED: mythic::spawn_linked_body(session, config, event.detail, event.body_id, event.pose); break;
 		case MYTHIC_EVENT_BODY_REMOVED: mythic::remove_linked_body(session, event.body_id); break;
 		case MYTHIC_EVENT_ACTIVATED: mythic::present_activation(session, event); break;
 		case MYTHIC_EVENT_WOUNDED: mythic::spawn_oriented_effect(root, blood_scene, event.pose, next_blood_name()); break;
 		case MYTHIC_EVENT_DAMAGED: mythic::present_damage(session, splitscreen, event); break;
 	}
 }
-mythic::sync_missiles(session, missile_scene, missile_nodes);
-mythic::sync_obstacles(session, obstacle_scenes, obstacle_nodes);
+mythic::sync_missiles(session, accessory_scenes, missile_scene, missile_nodes);
+mythic::sync_zones(session, accessory_scenes, zone_nodes);
+mythic::sync_obstacles(session, accessory_scenes, obstacle_nodes);
+mythic::sync_body_states(session);
 mythic::update_player_presentation(session, splitscreen);
 ```
 

@@ -16,8 +16,7 @@ namespace mythic {
 
 namespace {
 
-StaticBody3D *stand_obstacle(Node *root, const MythicObstacleView &obstacle, const ObstacleScenes &scenes,
-		const char *accessory_id) {
+StaticBody3D *stand_obstacle(Node *root, const MythicObstacleView &obstacle, const Ref<PackedScene> &looks_scene) {
 	StaticBody3D *body = memnew(StaticBody3D);
 	body->set_name(String("Obstacle") + String::num_uint64(obstacle.obstacle_id));
 	body->set_collision_layer(kLayerWorld);
@@ -36,15 +35,12 @@ StaticBody3D *stand_obstacle(Node *root, const MythicObstacleView &obstacle, con
 	shape->set_position(Vector3(0.0f, obstacle.height / 2.0f, 0.0f));
 	body->add_child(shape);
 
-	if (accessory_id != nullptr) {
-		auto scene = scenes.find(accessory_id);
-		if (scene != scenes.end() && scene->second.is_valid()) {
-			if (Node3D *looks = Object::cast_to<Node3D>(scene->second->instantiate())) {
-				looks->set_name("Looks");
-				body->add_child(looks);
-			} else {
-				UtilityFunctions::push_warning("mythic obstacles: the scene for '", accessory_id, "' is not a Node3D");
-			}
+	if (looks_scene.is_valid()) {
+		if (Node3D *looks = Object::cast_to<Node3D>(looks_scene->instantiate())) {
+			looks->set_name("Looks");
+			body->add_child(looks);
+		} else {
+			UtilityFunctions::push_warning("mythic obstacles: an obstacle scene's root is not a Node3D");
 		}
 	}
 	root->add_child(body);
@@ -53,7 +49,7 @@ StaticBody3D *stand_obstacle(Node *root, const MythicObstacleView &obstacle, con
 
 } // namespace
 
-void sync_obstacles(const Session &session, const ObstacleScenes &scenes, ObstacleNodes &nodes) {
+void sync_obstacles(const Session &session, AccessoryScenes &scenes, ObstacleNodes &nodes) {
 	if (session.sim == nullptr) {
 		return;
 	}
@@ -71,8 +67,8 @@ void sync_obstacles(const Session &session, const ObstacleScenes &scenes, Obstac
 		if (it != nodes.end() && ObjectDB::get_instance(it->second) != nullptr) {
 			live[obstacle.obstacle_id] = it->second;
 		} else if (root != nullptr) {
-			const char *accessory = mythic_sim_accessory_definition_id(session.sim, obstacle.accessory_index);
-			live[obstacle.obstacle_id] = stand_obstacle(root, obstacle, scenes, accessory)->get_instance_id();
+			const Ref<PackedScene> looks = scenes.get(session.sim, obstacle.accessory_index, accessory_role::kObstacle);
+			live[obstacle.obstacle_id] = stand_obstacle(root, obstacle, looks)->get_instance_id();
 		}
 	}
 	for (const auto &[id, node_id] : nodes) {

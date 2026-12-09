@@ -6,7 +6,7 @@
 
 | Type | Holds |
 |---|---|
-| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `skills`, `action_categories`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`). |
+| `SessionConfig` | The game's choices: `definition_files` (`DataFile { name, path }`, loaded into every new sim; mythic-rs requires `stats`, `damage_types`, `skills`, `action_categories`, `accessories`, `factions` and `characters`, see [stats and resources](../../mythic-rs/docs/features/stats-resources.md#loading)), `player_definition`, `default_ai_definition`, `body_scene` (root must be `MythicCharacterBody`), `body_scene_directory` (default `res://scenes/bodies`). A character definition's own body scene is `<body_scene_directory>/<definition>.tscn` when it exists (`body_scene_for`); otherwise `body_scene`. |
 | `Session` | Owned `sim`, `scene_root`, `players` (`LocalPlayer`, join order), `player_spawns`, `standby_ai_controller_id`, `bodies` (`BodyLink { body_id, node }`), `pending_queries`, step scratch. |
 | `LocalPlayer` | `ids` (player, controller, character), `input` ([input](input.md)), last step's `view` (`MythicPlayerView`), `view_model_body_id`. |
 
@@ -30,13 +30,13 @@ On any failure it logs, frees the nodes it made, destroys the sim and leaves the
 
 | Item | Contract |
 |---|---|
-| `MythicCharacterBody` | `CharacterBody3D` with a `body_id` property; `make_report` (pose, velocity, on-floor, gravity, converted to Z-up), `apply_look` (yaw rotates the body, pitch the `Head` node, ±80°), `apply_command` (look, velocity, `move_and_slide`), `become_corpse` (corpse layer, capsule tipped, view model cleared). It makes no decisions. Expected children: `Head` → `Camera3D` → optional `ViewModel` (`MythicViewModel`), `MeshInstance3D`. |
+| `MythicCharacterBody` | `CharacterBody3D` with a `body_id` property; `make_report` (pose, velocity, on-floor, gravity, converted to Z-up), `apply_look` (yaw rotates the body, pitch the `Head` node, ±80°), `apply_command` (look, velocity, `move_and_slide`), `become_corpse` (corpse layer, capsule tipped if there is a `MeshInstance3D`, view model cleared, then the `became_corpse` signal), `hidden` (set each frame by `sync_body_states`; `hidden_changed(hidden)` on change). It makes no decisions. Expected children: `Head` → `Camera3D` → optional `ViewModel` (`MythicViewModel`), and an optional `MeshInstance3D` capsule; other depictions (sprites) listen to the two signals. |
 | Node name / group | `Body<id>` under the scene root, group `character_body`. |
 | Placement | The transform is set **before** `add_child`: a kinematic body moved after entering the tree sits at the origin in the physics space until the next step and shoves other bodies. |
 | Freed node | The next step despawns its body in the sim (the character persists). |
 | Camera | `Head/Camera3D` is never made current; splitscreen pane cameras copy it ([presentation](presentation.md)). |
 
-`spawn_linked_body` / `remove_linked_body` keep `session.bodies` in step with `BODY_SPAWNED` / `BODY_REMOVED` events (removal unlinks first, so the next step does not despawn it again).
+`spawn_linked_body(session, config, definition_index, body_id, pose)` / `remove_linked_body` keep `session.bodies` in step with `BODY_SPAWNED` (its `detail` picks the body scene) / `BODY_REMOVED` events (removal unlinks first, so the next step does not despawn it again).
 
 ## Step exchange (`step_session`)
 
@@ -53,7 +53,7 @@ Then `session_events(session)` iterates the step's `MythicEvent`s (valid until t
 
 ## A game's frame
 
-The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → a `switch` over events (died → `present_death`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `sync_obstacles` ([physics services](physics-services.md#obstacles)) → `update_player_presentation`. See [design](design.md).
+The game decides what runs and what events mean. Marloth Rogue's `MarlothGlobal` is the reference: stick look → `step_session` → per event `present_accessory_effects` and a `switch` (died → `present_death`, spawned → `spawn_linked_body`, removed → `remove_linked_body`, activated → `present_activation`, wounded → `spawn_oriented_effect` with its blood scene, damaged → `present_damage`) → `sync_missiles` → `sync_zones` → `sync_obstacles` ([physics services](physics-services.md#obstacles)) → `sync_body_states` → `update_player_presentation`. See [design](design.md).
 
 Summoned characters ([summons](../../mythic-rs/docs/features/summons.md)) arrive as `BODY_SPAWNED` and leave as `BODY_REMOVED`, like a respawn and a corpse, so the same two cases present them.
 

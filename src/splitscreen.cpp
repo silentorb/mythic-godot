@@ -38,6 +38,10 @@ uint32_t MythicSplitscreen::view_model_layer_bit(int index) {
 	return 1u << (kViewModelLayerFirst - 1 + index);
 }
 
+uint32_t MythicSplitscreen::self_layer_bit(int index) {
+	return 1u << (kSelfLayerFirst - 1 + index);
+}
+
 void MythicSplitscreen::set_hud_scene(const Ref<PackedScene> &p_hud_scene) {
 	hud_scene = p_hud_scene;
 }
@@ -67,7 +71,7 @@ int64_t MythicSplitscreen::add_pane() {
 			mask &= ~view_model_layer_bit(other);
 		}
 	}
-	camera->set_cull_mask(mask);
+	camera->set_cull_mask(mask & ~self_layer_bit(index));
 	viewport->add_child(camera);
 
 	Pane pane;
